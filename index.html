@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unhedged — Algorithmic Trading Education</title>
+  <meta name="description" content="Learn algorithmic trading from the ground up. Strategy design, automated execution, backtesting, and risk management for Indian markets.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">Un<span>hedged</span></a>
+      <button class="nav__toggle" onclick="document.querySelector('.nav__links').classList.toggle('open')" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav__links">
+        <li><a href="index.html" class="active">Home</a></li>
+        <li><a href="blog/index.html">Blog</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero__title">Trading, <span>Unhedged</span></h1>
+    <p class="hero__subtitle">Practical education in algorithmic trading — from strategy design and backtesting to fully automated execution on Indian markets.</p>
+    <a href="blog/index.html" class="hero__cta">Read the Blog</a>
+  </section>
+
+  <!-- Features -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section__title">What You'll Learn</h2>
+      <div class="cards">
+        <div class="card">
+          <span class="card__icon">&#9881;</span>
+          <h3 class="card__title">Strategy Design</h3>
+          <p class="card__text">Build quantitative strategies from first principles. Learn indicator logic, signal generation, and how to translate trading ideas into testable code using AmiBroker and AFL.</p>
+        </div>
+        <div class="card">
+          <span class="card__icon">&#9889;</span>
+          <h3 class="card__title">Automated Execution</h3>
+          <p class="card__text">Connect your strategies to live markets. Broker API integration, webhook pipelines, order management, and the engineering behind reliable trade automation.</p>
+        </div>
+        <div class="card">
+          <span class="card__icon">&#9878;</span>
+          <h3 class="card__title">Validation &amp; Risk</h3>
+          <p class="card__text">Avoid curve-fitting with walk-forward analysis. Understand out-of-sample testing, parameter stability, position sizing, and drawdown management.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Posts -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section__title">Recent Posts</h2>
+      <div class="blog-cards">
+        <a href="blog-posts/getting-started-with-algo-trading.html" class="blog-card">
+          <span class="blog-card__date">February 24, 2026</span>
+          <h3 class="blog-card__title">Getting Started with Algorithmic Trading</h3>
+          <p class="blog-card__excerpt">What algorithmic trading actually is, why it matters for retail traders, and how to set up your first development environment with AmiBroker.</p>
+          <span class="blog-card__link">Read more &rarr;</span>
+        </a>
+        <div class="blog-card" style="opacity: 0.5; pointer-events: none;">
+          <span class="blog-card__date">Coming Soon</span>
+          <h3 class="blog-card__title">Your First Backtest: From Idea to Results</h3>
+          <p class="blog-card__excerpt">A hands-on walkthrough of writing your first AFL strategy, running a backtest, and interpreting the results correctly.</p>
+          <span class="blog-card__link">Coming soon</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <p class="footer__copy">&copy; 2026 Unhedged. All rights reserved.</p>
+      <ul class="footer__links">
+        <li><a href="mailto:hello@unhedged.in">hello@unhedged.in</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

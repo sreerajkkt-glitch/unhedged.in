@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — Unhedged</title>
+  <meta name="description" content="About Unhedged — practical algorithmic trading education for Indian markets.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">Un<span>hedged</span></a>
+      <button class="nav__toggle" onclick="document.querySelector('.nav__links').classList.toggle('open')" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav__links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="blog/index.html">Blog</a></li>
+        <li><a href="about.html" class="active">About</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- About Content -->
+  <main class="container container--narrow">
+    <section class="about-section">
+      <h1 class="about-section__title">About Unhedged</h1>
+      <p class="about-section__text">
+        Unhedged is a practical resource for traders who want to move beyond discretionary chart-watching and into systematic, automated trading. No hype, no paid signals — just honest, technical education drawn from real experience building and running algorithmic strategies on Indian markets.
+      </p>
+      <p class="about-section__text">
+        The name "Unhedged" reflects a philosophy: take clear, well-researched directional positions backed by data and rigorous validation rather than hiding behind excessive hedging or vague market opinions.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2 class="section__title">What We Cover</h2>
+      <ul class="about-topics">
+        <li>AmiBroker Formula Language (AFL) — writing, debugging, and optimizing strategies</li>
+        <li>Backtesting methodology — avoiding curve-fitting, understanding metrics that matter</li>
+        <li>Walk-forward analysis — the gold standard for out-of-sample validation</li>
+        <li>Broker API integration — connecting strategies to live order execution</li>
+        <li>Execution pipelines — webhooks, order management, latency, and reliability</li>
+        <li>Risk management — position sizing, drawdown limits, and capital allocation</li>
+        <li>Options execution — deep ITM strategies, expiry handling, and rollover logic</li>
+        <li>Infrastructure — datafeed setup, cloud deployment, and automation</li>
+      </ul>
+    </section>
+
+    <section class="about-section">
+      <h2 class="section__title">Philosophy</h2>
+      <p class="about-section__text">
+        Most retail traders lose money because they trade on intuition, chase indicators, or over-optimize on historical data. Algorithmic trading done right is the opposite — it demands intellectual honesty, statistical rigor, and engineering discipline.
+      </p>
+      <p class="about-section__text">
+        Every concept discussed here has been tested in live markets, not just backtests. When something doesn't work, we say so. When results degrade from backtest to live (and they always do), we quantify the degradation and explain why it happens.
+      </p>
+    </section>
+
+    <div class="about-contact">
+      <h3 class="about-contact__title">Get in Touch</h3>
+      <p>Questions, feedback, or collaboration ideas? Reach out at <a href="mailto:hello@unhedged.in">hello@unhedged.in</a>.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <p class="footer__copy">&copy; 2026 Unhedged. All rights reserved.</p>
+      <ul class="footer__links">
+        <li><a href="mailto:hello@unhedged.in">hello@unhedged.in</a></li>
+        <li><a href="about.html">About</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>

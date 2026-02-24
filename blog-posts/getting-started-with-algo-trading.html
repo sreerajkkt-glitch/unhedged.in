@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Getting Started with Algorithmic Trading — Unhedged</title>
+  <meta name="description" content="What algorithmic trading is, why it matters for retail traders, and how to set up your first development environment with AmiBroker.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">Un<span>hedged</span></a>
+      <button class="nav__toggle" onclick="document.querySelector('.nav__links').classList.toggle('open')" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav__links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../blog/index.html">Blog</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Article -->
+  <main class="container container--narrow">
+    <article class="article">
+      <a href="../blog/index.html" class="article__back">&larr; Back to Blog</a>
+      <h1 class="article__title">Getting Started with Algorithmic Trading</h1>
+      <p class="article__meta">February 24, 2026</p>
+
+      <div class="article__content">
+        <p>
+          Algorithmic trading — using computer programs to execute trading strategies automatically — sounds intimidating. But at its core, it's simply the practice of turning a trading idea into a set of rules, testing those rules against historical data, and then letting a machine execute them without emotion or hesitation.
+        </p>
+        <p>
+          For retail traders in India, algo trading has gone from a distant institutional advantage to something entirely accessible. The tools exist, the broker APIs are available, and the data is there. What's often missing is a structured approach to learning. This post is a starting point.
+        </p>
+
+        <h2>What Algorithmic Trading Actually Is</h2>
+        <p>
+          Strip away the jargon, and algorithmic trading is three things:
+        </p>
+        <ol>
+          <li><strong>A set of rules</strong> — when to buy, when to sell, how much to risk. These rules are defined precisely enough for a computer to follow.</li>
+          <li><strong>A testing framework</strong> — historical data and backtesting software that let you evaluate how those rules would have performed in the past.</li>
+          <li><strong>An execution pipeline</strong> — software that monitors live market data, detects when your rules trigger, and places orders through your broker automatically.</li>
+        </ol>
+        <p>
+          That's it. No magic, no AI predicting the future. Just disciplined, repeatable decision-making.
+        </p>
+
+        <h2>Why It Matters for Retail Traders</h2>
+        <p>
+          Discretionary trading — making decisions in real-time based on charts and instinct — is hard. Not because the ideas are bad, but because humans are terrible at consistent execution. We hesitate on entries, hold losers too long, cut winners too short, and trade differently when we're up versus when we're down.
+        </p>
+        <p>
+          Automation solves the execution problem. Once you've validated a strategy, the machine follows the rules every single time. No fear, no greed, no "I'll skip this trade because it doesn't feel right."
+        </p>
+        <p>
+          But automation also forces clarity. You can't code a vague idea. "Buy when the trend looks strong" isn't a strategy — it's a feeling. Translating it into code means defining exactly what "trend" means, what "strong" means, and what "buy" means (market order? limit? how many shares?). This clarity alone makes you a better trader, even if you never automate a single trade.
+        </p>
+
+        <h2>The Tools: AmiBroker and AFL</h2>
+        <p>
+          While there are many platforms for algo trading (Python-based frameworks, MetaTrader, NinjaTrader), this blog focuses primarily on <strong>AmiBroker</strong> — a professional-grade charting and backtesting platform that's been a staple of quantitative traders for over two decades.
+        </p>
+        <p>
+          AmiBroker uses its own language called <strong>AFL (AmiBroker Formula Language)</strong>. It's purpose-built for financial analysis — compact, fast, and array-oriented. A moving average crossover strategy that might take 30 lines of Python takes 5 lines of AFL.
+        </p>
+        <p>Here's what a simple moving average crossover looks like in AFL:</p>
+        <pre><code>// Simple Moving Average Crossover
+fastMA = MA(Close, 10);
+slowMA = MA(Close, 50);
+
+Buy  = Cross(fastMA, slowMA);
+Sell = Cross(slowMA, fastMA);
+
+// Plot for visualization
+Plot(Close, "Price", colorDefault, styleCandle);
+Plot(fastMA, "Fast MA", colorGreen, styleLine);
+Plot(slowMA, "Slow MA", colorRed, styleLine);</code></pre>
+        <p>
+          That's a complete, runnable strategy. <code>Cross()</code> detects when one array crosses above another. <code>Buy</code> and <code>Sell</code> are built-in variables that AmiBroker's backtester reads directly.
+        </p>
+
+        <h2>Setting Up Your Environment</h2>
+        <p>
+          Here's a practical checklist for getting started:
+        </p>
+        <ol>
+          <li><strong>Install AmiBroker</strong> — download the trial from the official website. The full license is a one-time purchase (no subscription).</li>
+          <li><strong>Get historical data</strong> — you need quality OHLCV (Open, High, Low, Close, Volume) data. For Indian markets, several data vendors provide AmiBroker-compatible feeds. Free data from Yahoo Finance can work for initial learning.</li>
+          <li><strong>Write your first formula</strong> — open the AFL Editor (Analysis &rarr; Formula Editor), type in the moving average crossover above, and apply it to a chart. You'll see the buy/sell arrows immediately.</li>
+          <li><strong>Run your first backtest</strong> — open the Analysis window, set your date range and initial capital, and click Backtest. Read the results critically — don't just look at total profit.</li>
+        </ol>
+
+        <h2>The Trap: Curve-Fitting</h2>
+        <p>
+          Here's the single most important concept for any new algo trader: <strong>a strategy that looks great on historical data might be completely worthless going forward</strong>.
+        </p>
+        <p>
+          This happens through curve-fitting — optimizing parameters until they perfectly match past price movements. The strategy isn't capturing a real market pattern; it's memorizing history. When the future inevitably differs from the past, the strategy falls apart.
+        </p>
+        <p>
+          The antidote is <strong>walk-forward analysis</strong>: split your data into in-sample (training) and out-of-sample (testing) periods, optimize on the training set, and test on data the strategy has never seen. Repeat this across multiple windows. If the strategy holds up out-of-sample, you have something worth investigating further.
+        </p>
+        <blockquote>
+          A strategy that earns modest returns out-of-sample is worth infinitely more than one that earns spectacular returns only in-sample.
+        </blockquote>
+        <p>
+          We'll cover walk-forward analysis in detail in a future post. For now, just remember: never trust a backtest that was optimized on the same data it was tested on.
+        </p>
+
+        <h2>What's Next</h2>
+        <p>
+          This post covered the "what" and "why." Upcoming posts will dig into the "how":
+        </p>
+        <ul>
+          <li>Writing your first AFL strategy from scratch</li>
+          <li>Reading backtest reports — which metrics matter and which are misleading</li>
+          <li>Walk-forward optimization — the right way to validate a strategy</li>
+          <li>Connecting AmiBroker to a broker for live execution</li>
+          <li>Risk management — how to size positions and set loss limits</li>
+        </ul>
+        <p>
+          If you're just starting out, focus on one thing: write a simple strategy, backtest it, and study the results. Don't worry about live trading yet. The goal is to build intuition for how strategies behave — where they work, where they break, and why.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <p class="footer__copy">&copy; 2026 Unhedged. All rights reserved.</p>
+      <ul class="footer__links">
+        <li><a href="mailto:hello@unhedged.in">hello@unhedged.in</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>
