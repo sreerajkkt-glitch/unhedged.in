@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your First Backtest: From Idea to Results — Unhedged</title>
+  <meta name="description" content="A hands-on walkthrough of writing an AFL strategy in AmiBroker, running your first backtest, and learning which metrics actually matter.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">Un<span>hedged</span></a>
+      <button class="nav__toggle" onclick="document.querySelector('.nav__links').classList.toggle('open')" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav__links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../blog/index.html">Blog</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Article -->
+  <main class="container container--narrow">
+    <article class="article">
+      <a href="../blog/index.html" class="article__back">&larr; Back to Blog</a>
+      <h1 class="article__title">Your First Backtest: From Idea to Results</h1>
+      <p class="article__meta">February 25, 2026</p>
+
+      <div class="article__content">
+        <p>
+          In the <a href="getting-started-with-algo-trading.html">last post</a>, we covered what algorithmic trading is and set up a basic environment. Now it's time to do something with it. In this post, you'll write a complete AFL strategy, run it through AmiBroker's backtester, and learn how to read the results without fooling yourself.
+        </p>
+        <p>
+          We'll keep the strategy dead simple on purpose. The point isn't to build something profitable — it's to learn the process. A trader who understands backtesting mechanics can evaluate any strategy. A trader who skips this step is flying blind.
+        </p>
+
+        <h2>The Strategy: Bollinger Band Mean Reversion</h2>
+        <p>
+          The idea is straightforward: when price stretches too far from its average, it tends to snap back. Bollinger Bands give us a way to measure "too far" — they plot a moving average with bands at a fixed number of standard deviations above and below.
+        </p>
+        <ul>
+          <li><strong>Buy</strong> when price closes below the lower band (oversold)</li>
+          <li><strong>Sell</strong> when price closes above the upper band (overbought)</li>
+        </ul>
+        <p>
+          This is a classic mean-reversion strategy. It won't work in every market condition — trending markets will punish it — but it's a clean, intuitive starting point.
+        </p>
+
+        <h2>Writing the AFL</h2>
+        <p>
+          Open AmiBroker's Formula Editor (Analysis &rarr; Formula Editor) and type the following:
+        </p>
+        <pre><code>// Bollinger Band Mean Reversion
+// Parameters
+period = Param("BB Period", 20, 5, 100, 1);
+width  = Param("BB Width", 2, 0.5, 4, 0.1);
+
+// Calculate Bollinger Bands
+middle = MA(Close, period);
+upper  = middle + width * StDev(Close, period);
+lower  = middle - width * StDev(Close, period);
+
+// Trading rules
+Buy  = Cross(lower, Close);   // Close drops below lower band
+Sell = Cross(Close, upper);   // Close rises above upper band
+
+// Position sizing: invest full equity per trade
+SetPositionSize(100, spsPercentOfEquity);
+
+// Plotting
+Plot(Close, "Price", colorDefault, styleCandle);
+Plot(middle, "Middle", colorGrey50, styleLine);
+Plot(upper, "Upper", colorRed, styleDashed);
+Plot(lower, "Lower", colorGreen, styleDashed);</code></pre>
+        <p>
+          Let's break this down line by line.
+        </p>
+        <p>
+          <code>Param()</code> creates adjustable parameters in AmiBroker's Parameters dialog. Instead of hardcoding values, you can tweak them from the GUI. The BB Period (20) controls how many bars the moving average looks back. The BB Width (2) sets how many standard deviations the bands sit from the middle.
+        </p>
+        <p>
+          <code>Cross(lower, Close)</code> fires when the lower band goes from being below Close to being above Close — meaning price just dropped through the band. This is our buy signal. The sell signal works in reverse.
+        </p>
+        <p>
+          <code>SetPositionSize(100, spsPercentOfEquity)</code> tells the backtester to invest 100% of available equity per trade. In a real strategy, you'd size more carefully — but for learning, this keeps things simple.
+        </p>
+
+        <h2>Running the Backtest</h2>
+        <p>
+          Save the formula, then open the <strong>Analysis window</strong> (Analysis &rarr; New Analysis, or Ctrl+R). Here's the step-by-step:
+        </p>
+        <ol>
+          <li>Click the <strong>formula picker</strong> (top-left of Analysis window) and select your saved formula.</li>
+          <li>Set the <strong>symbol filter</strong> — for a first test, pick a single liquid stock or index. NIFTY 50 is a good choice if you have the data.</li>
+          <li>Set the <strong>date range</strong> — pick at least 2-3 years of data. More is generally better, but make sure your data quality is consistent across the range.</li>
+          <li>Open <strong>Settings</strong> (the gear icon) and set:
+            <ul>
+              <li>Initial equity: 100,000 (or whatever feels realistic)</li>
+              <li>Brokerage/commission: set a per-trade cost (even a small flat fee changes results more than you'd expect)</li>
+              <li>Trade delays: set to 1 bar if you want realistic execution (you see a signal on bar N and execute on bar N+1)</li>
+            </ul>
+          </li>
+          <li>Click <strong>Backtest</strong>.</li>
+        </ol>
+        <p>
+          Within seconds, you'll get a results table. But the numbers mean nothing if you don't know what you're looking at.
+        </p>
+
+        <h2>Reading the Results: Metrics That Matter</h2>
+        <p>
+          AmiBroker generates dozens of metrics. Most beginners fixate on net profit and ignore everything else. Here are the ones that actually tell you something useful.
+        </p>
+
+        <h3>Net Profit &amp; CAR (Compound Annual Return)</h3>
+        <p>
+          Net profit is the total money made or lost. CAR normalizes this to an annual percentage, making it comparable across different test periods. A strategy that made 50% over 5 years (8.4% CAR) is very different from one that made 50% over 1 year.
+        </p>
+        <p>
+          But net profit alone is meaningless without knowing what you risked to get it.
+        </p>
+
+        <h3>Maximum Drawdown (MaxDD)</h3>
+        <p>
+          This is the single most important risk metric. Maximum drawdown is the largest peak-to-trough decline in your equity curve — the worst losing streak you would have experienced.
+        </p>
+        <p>
+          A strategy that returns 25% annually with a 15% max drawdown is vastly better than one that returns 40% with a 60% drawdown. Why? Because a 60% drawdown means you'd have watched your account drop from, say, 10 lakhs to 4 lakhs before recovering. Very few people can sit through that without pulling the plug.
+        </p>
+        <blockquote>
+          Rule of thumb: expect your live max drawdown to be 1.5-2x worse than your backtest drawdown. If you can't stomach that number, the strategy isn't for you.
+        </blockquote>
+
+        <h3>CAR/MaxDD Ratio</h3>
+        <p>
+          This is return divided by risk. A ratio above 1.0 means you earned more than your worst drawdown. Above 2.0 is good. Above 3.0 is excellent. This single number tells you more than profit and drawdown separately.
+        </p>
+
+        <h3>Sharpe Ratio</h3>
+        <p>
+          The Sharpe ratio measures risk-adjusted return — how much return you get per unit of volatility. A Sharpe above 1.0 is decent, above 2.0 is strong. Below 0.5, and you're taking a lot of risk for mediocre returns.
+        </p>
+        <p>
+          One caution: the Sharpe ratio assumes returns are normally distributed, which they rarely are in trading. It's a useful shorthand, not gospel.
+        </p>
+
+        <h3>Number of Trades</h3>
+        <p>
+          A strategy with 5 trades over 10 years might show amazing returns, but it's statistically meaningless. You need enough trades to trust the pattern is real. As a rough guide: 30 trades is a bare minimum, 100+ is better, and for short-term strategies, you want several hundred.
+        </p>
+
+        <h3>Win Rate &amp; Profit Factor</h3>
+        <p>
+          Win rate (percentage of winning trades) is the most overrated metric in trading. A strategy can be profitable with a 30% win rate if winners are much larger than losers. Trend-following strategies routinely win only 35-40% of trades but make money because the average win is 3-5x the average loss.
+        </p>
+        <p>
+          <strong>Profit Factor</strong> (gross profits / gross losses) captures this better. A profit factor of 1.0 means break-even. Above 1.5 is solid. Above 2.0 is strong.
+        </p>
+
+        <h3>The Equity Curve</h3>
+        <p>
+          Click the <strong>equity chart</strong> button in the Analysis window. This is the most honest view of a strategy. Look for:
+        </p>
+        <ul>
+          <li><strong>Smoothness</strong> — a jagged, volatile curve means inconsistent performance</li>
+          <li><strong>Flat periods</strong> — long stretches with no growth suggest the strategy only works in specific conditions</li>
+          <li><strong>Recent performance</strong> — if all the profits came from 5 years ago and the curve has been flat since, the edge may be gone</li>
+        </ul>
+        <p>
+          If the equity curve doesn't look like something you'd be comfortable riding with real money, the numbers don't matter.
+        </p>
+
+        <h2>The Commission Reality Check</h2>
+        <p>
+          Run the backtest twice: once with zero commissions, once with realistic costs. If adding commissions wipes out most of the profit, the strategy has a very thin edge — and thin edges tend to disappear in live trading.
+        </p>
+        <p>
+          For Indian markets trading options, costs include brokerage, STT, exchange fees, GST, and the bid-ask spread. The spread alone can be several points on less liquid contracts. When in doubt, overestimate your costs. It's better to reject a strategy that might work than to trade one that doesn't.
+        </p>
+
+        <h2>What This Backtest Doesn't Tell You</h2>
+        <p>
+          A single backtest on fixed parameters has a critical flaw: you chose those parameters after looking at the results. Maybe you tried period 10 first, saw poor results, then tried 20 and got better numbers. That process — even if subconscious — is data snooping.
+        </p>
+        <p>
+          A single backtest answers the question: "Would these exact parameters have worked on this exact data?" It does <em>not</em> answer: "Is this strategy robust enough to work going forward?"
+        </p>
+        <p>
+          For that, you need walk-forward analysis — splitting your data into optimization and validation windows, and testing whether optimized parameters hold up on unseen data. We'll cover this in the next post.
+        </p>
+
+        <h2>Summary</h2>
+        <p>
+          Here's what you should take away from your first backtest:
+        </p>
+        <ol>
+          <li><strong>Max drawdown matters more than profit</strong> — it determines whether you can actually trade the strategy psychologically.</li>
+          <li><strong>CAR/MaxDD is your best single metric</strong> — it captures return relative to risk in one number.</li>
+          <li><strong>Win rate is misleading</strong> — profit factor and average win/loss ratio tell the real story.</li>
+          <li><strong>Always include commissions</strong> — a strategy that only works with zero costs isn't a strategy.</li>
+          <li><strong>Look at the equity curve</strong> — if you wouldn't ride it with real money, the numbers don't matter.</li>
+          <li><strong>One backtest proves nothing</strong> — you need out-of-sample validation to trust any result.</li>
+        </ol>
+
+        <h2>What's Next</h2>
+        <p>
+          You've run a backtest. You know what the numbers mean. But you don't yet know if the results are real or just curve-fitting. The next post covers <strong>walk-forward analysis</strong> — the most important technique for separating strategies that work from strategies that just look like they work.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <p class="footer__copy">&copy; 2026 Unhedged. All rights reserved.</p>
+      <ul class="footer__links">
+        <li><a href="mailto:hello@unhedged.in">hello@unhedged.in</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>
