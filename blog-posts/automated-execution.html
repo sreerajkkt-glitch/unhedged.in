@@ -222,7 +222,7 @@ if (Buy[BarCount-1] AND BarCount-1 != lastSentBar) {
 
         <h2>Latency: How Fast is Fast Enough?</h2>
         <p>
-          For high-frequency strategies, microseconds matter. For the kind of strategies we've been building — 15-minute bars, a handful of trades per day — they don't.
+          For high-frequency strategies, microseconds matter. For typical retail strategies — trading on 5-minute to daily bars, a handful of trades per day — they don't.
         </p>
         <p>
           A typical retail automation pipeline:
@@ -233,7 +233,7 @@ Middleware processing:    ~5-10ms
 Middleware → Broker API:  ~300-500ms (network + broker processing)
 Total end-to-end:         ~500ms - 1 second</code></pre>
         <p>
-          Under one second from signal to order placement. For a strategy that trades on 15-minute bars, this is more than fast enough. The signal was generated from a completed bar — a few hundred milliseconds of additional latency is noise.
+          Under one second from signal to order placement. For a strategy that trades on intraday or daily bars, this is more than fast enough. The signal was generated from a completed bar — a few hundred milliseconds of additional latency is noise.
         </p>
         <p>
           Don't over-optimize for latency at the retail level. Focus on reliability instead. A system that's 200ms slower but never drops a signal beats one that's faster but crashes once a week.
