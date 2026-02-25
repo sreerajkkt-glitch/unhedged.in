@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From Backtest to Live: Automated Execution — Unhedged</title>
+  <meta name="description" content="How to connect AmiBroker to a broker for automated trade execution — architecture, webhook pipelines, order management, and the engineering behind reliable automation.">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">Un<span>hedged</span></a>
+      <button class="nav__toggle" onclick="document.querySelector('.nav__links').classList.toggle('open')" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav__links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../blog/index.html">Blog</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Article -->
+  <main class="container container--narrow">
+    <article class="article">
+      <a href="../blog/index.html" class="article__back">&larr; Back to Blog</a>
+      <h1 class="article__title">From Backtest to Live: Automated Execution</h1>
+      <p class="article__meta">February 25, 2026</p>
+
+      <div class="article__content">
+        <p>
+          You've designed a strategy, backtested it, validated it with <a href="walk-forward-analysis.html">walk-forward analysis</a>, and set your <a href="risk-management-position-sizing.html">risk limits</a>. Now for the part that turns all of that into reality: connecting your strategy to a broker so it can trade automatically.
+        </p>
+        <p>
+          This is where trading meets engineering. The challenges shift from "does this strategy work?" to "how do I make sure orders fire reliably, every time, without manual intervention?" Getting this right is the difference between a strategy that works on paper and one that works with real money.
+        </p>
+
+        <h2>The Execution Pipeline</h2>
+        <p>
+          Automated execution is a pipeline with four stages:
+        </p>
+        <ol>
+          <li><strong>Signal generation</strong> — AmiBroker detects a buy or sell condition in your AFL</li>
+          <li><strong>Signal transmission</strong> — the signal is sent from AmiBroker to your execution layer</li>
+          <li><strong>Order logic</strong> — a middleware layer translates the signal into a specific order (instrument, quantity, order type)</li>
+          <li><strong>Order placement</strong> — the order is sent to your broker via their API</li>
+        </ol>
+        <p>
+          Each stage can fail independently. A robust system handles failures at every stage — not just the happy path.
+        </p>
+
+        <h2>Three Levels of Automation</h2>
+        <p>
+          Not everyone needs (or should start with) full automation. Here are the three levels, from simplest to most complex:
+        </p>
+
+        <h3>Level 1: Alert-Based (Semi-Manual)</h3>
+        <p>
+          AmiBroker generates an alert (sound, popup, email). You see the alert and place the order manually at your broker. This is the safest starting point — you stay in the loop for every trade.
+        </p>
+        <p>
+          The downside is latency and human error. If you're away from the screen, you miss the signal. If you hesitate, you get a worse price. And the whole point of automation was to remove human judgment from execution.
+        </p>
+
+        <h3>Level 2: Webhook-Based (Semi-Automated)</h3>
+        <p>
+          AmiBroker sends a signal to a local server (webhook), which processes the signal and places the order via broker API. You monitor a dashboard but don't intervene on individual trades.
+        </p>
+        <p>
+          This is the sweet spot for most retail algo traders. It's fully automated for normal operation, but you can pause, override, or shut down the system from a dashboard. You're supervising, not executing.
+        </p>
+
+        <h3>Level 3: Fully Autonomous</h3>
+        <p>
+          The system runs on a cloud server, handles daily login and authentication automatically, recovers from errors without intervention, and operates during market hours with no human involvement.
+        </p>
+        <p>
+          This is the end goal, but it requires significant engineering to handle all the edge cases: broker API downtime, network interruptions, session expiry, and market data gaps. Build up to this gradually.
+        </p>
+
+        <h2>Sending Signals from AFL</h2>
+        <p>
+          AmiBroker provides <code>InternetPostRequest()</code> for sending HTTP requests directly from AFL. This is your bridge from strategy logic to the outside world.
+        </p>
+        <pre><code>// Send signal via HTTP POST
+url = "http://127.0.0.1:5001/webhook";
+
+if (Buy[BarCount-1]) {
+    params = "strategy=MyStrategy&action=BUY";
+    result = InternetPostRequest(url, params);
+}
+
+if (Sell[BarCount-1]) {
+    params = "strategy=MyStrategy&action=SELL";
+    result = InternetPostRequest(url, params);
+}</code></pre>
+        <p>
+          A few critical points about this approach:
+        </p>
+        <ul>
+          <li><strong>Check the last bar only.</strong> <code>Buy[BarCount-1]</code> checks the current (latest) bar. Without this, AFL would fire signals for every historical bar on every refresh.</li>
+          <li><strong>Use localhost.</strong> The webhook server runs on the same machine. No signals leave your computer until the middleware decides to send them to the broker.</li>
+          <li><strong>Handle failures gracefully.</strong> <code>InternetPostRequest()</code> returns null if the server is unreachable. Your AFL should detect this and retry on the next refresh, not silently swallow the failure.</li>
+        </ul>
+
+        <h3>Deduplication: The Silent Killer</h3>
+        <p>
+          AmiBroker refreshes your AFL on every new tick or bar. If a Buy signal is true on bar 100, it will be true on every refresh while bar 100 is the latest bar. Without deduplication, you'll send dozens of identical orders.
+        </p>
+        <p>
+          The solution is to track which signals you've already sent:
+        </p>
+        <pre><code>// Track sent signals using StaticVars
+lastSentBar = Nz(StaticVarGet("LastBuyBar"));
+
+if (Buy[BarCount-1] AND BarCount-1 != lastSentBar) {
+    params = "strategy=MyStrategy&action=BUY";
+    result = InternetPostRequest(url, params);
+
+    if (result != "") {
+        StaticVarSet("LastBuyBar", BarCount-1);
+    }
+    // If POST failed (result is empty), don't set the flag
+    // so it retries on the next refresh
+}</code></pre>
+        <p>
+          <code>StaticVarGet/Set</code> persists values across AFL refreshes (but not across AmiBroker restarts). The flag is only set after a successful POST — so if the server is down, the signal retries automatically.
+        </p>
+
+        <h2>The Middleware Layer</h2>
+        <p>
+          Between AmiBroker and your broker, you need a middleware server. This is where the real engineering lives. The middleware handles:
+        </p>
+        <ul>
+          <li><strong>Signal validation</strong> — is this a legitimate signal? Is the strategy enabled? Is it market hours?</li>
+          <li><strong>Position tracking</strong> — what's the current position? Is this a new entry, an exit, or a reversal?</li>
+          <li><strong>Instrument selection</strong> — for options strategies, which strike price? Which expiry? The middleware translates "BUY" into "buy NIFTY 24000 CE current weekly."</li>
+          <li><strong>Order sizing</strong> — how many lots, based on your position sizing rules?</li>
+          <li><strong>Broker API calls</strong> — actually placing the order through the broker's REST API</li>
+          <li><strong>Error handling</strong> — what happens when the broker rejects the order? When the API times out? When the instrument isn't available?</li>
+        </ul>
+        <p>
+          A simple webhook server in Python (using Flask or FastAPI) works well for this. It receives POST requests from AFL, processes the signal, and calls the broker API. A hundred lines of well-structured code can handle the core logic.
+        </p>
+
+        <h2>Broker API Integration</h2>
+        <p>
+          Most Indian brokers now offer REST APIs for order placement. The typical flow:
+        </p>
+        <ol>
+          <li><strong>Authentication</strong> — login with your credentials, receive an access token (usually valid for one trading day)</li>
+          <li><strong>Order placement</strong> — POST request with instrument, quantity, order type, price</li>
+          <li><strong>Order status</strong> — poll or receive callbacks for fill confirmation</li>
+          <li><strong>Position queries</strong> — check current open positions for reconciliation</li>
+        </ol>
+
+        <h3>Daily Authentication</h3>
+        <p>
+          Broker tokens expire daily, which means your system needs to authenticate every morning before market open. This typically involves:
+        </p>
+        <ul>
+          <li>Logging into the broker's web portal (often requires TOTP/2FA)</li>
+          <li>Extracting an access token</li>
+          <li>Storing the token for the day's API calls</li>
+        </ul>
+        <p>
+          This is one of the most annoying parts of automation. Some brokers make it easy with API-based login. Others require browser-based flows that need tools like Selenium to automate. Either way, build this into your morning startup routine so it happens without manual intervention.
+        </p>
+
+        <h3>Order Types</h3>
+        <p>
+          For automated systems, <strong>market orders</strong> are usually the right choice. You want speed and certainty of fill, not price optimization. Limit orders risk not filling, which creates a dangerous state — your strategy thinks it's in a position, but the order is sitting unfilled.
+        </p>
+        <p>
+          The exception is highly liquid instruments where the bid-ask spread is tight. There, a limit order at the best bid/ask gives you the fill speed of a market order with slightly better pricing.
+        </p>
+
+        <h2>Handling the Hard Parts</h2>
+
+        <h3>Stop-and-Reverse (S&amp;R)</h3>
+        <p>
+          Many strategies don't just exit — they reverse. A buy signal closes the short and opens a long in one logical step. But at the broker level, this is two separate orders: exit the current position, then enter the new one.
+        </p>
+        <p>
+          The danger is partial execution. If the exit fills but the entry fails, you're flat when you should be in a position. Your middleware needs to handle this as an atomic operation — if the entry fails after a successful exit, it should retry the entry, log a critical alert, or both.
+        </p>
+
+        <h3>Position Reconciliation</h3>
+        <p>
+          Your middleware tracks positions internally ("I'm long 1 lot of NIFTY CE"). But is that actually true at the broker? Network failures, manual interventions, or broker-side rejections can create mismatches.
+        </p>
+        <p>
+          Build a reconciliation check: periodically query the broker's position API and compare against your internal state. If they diverge, alert immediately. A position mismatch that goes undetected can turn a small problem into a catastrophic one.
+        </p>
+
+        <h3>Network and Server Failures</h3>
+        <p>
+          What happens when your internet drops for 30 seconds? When your middleware crashes? When the broker API returns a 500 error?
+        </p>
+        <p>
+          Design for failure:
+        </p>
+        <ul>
+          <li><strong>Retry with backoff</strong> — if an API call fails, wait a second and retry. Don't hammer the server with rapid retries.</li>
+          <li><strong>Persist state to disk</strong> — if your middleware crashes and restarts, it should know what positions are open. Don't rely solely on in-memory state.</li>
+          <li><strong>Log everything</strong> — every signal received, every order sent, every response from the broker. When something goes wrong (and it will), logs are the only way to reconstruct what happened.</li>
+          <li><strong>Health checks</strong> — your middleware should expose a health endpoint. Monitor it. If it stops responding, you need to know immediately, not at 3:30 PM when you check your account.</li>
+        </ul>
+
+        <h3>Market Hours and Edge Cases</h3>
+        <p>
+          Your system should know when the market is open. Signals received outside market hours should be queued or rejected, not sent to the broker. Handle edge cases:
+        </p>
+        <ul>
+          <li>Pre-market and post-market sessions</li>
+          <li>Trading holidays (the exchange calendar changes yearly)</li>
+          <li>Early market closes</li>
+          <li>Data feed delays that make your AFL fire stale signals</li>
+        </ul>
+
+        <h2>Latency: How Fast is Fast Enough?</h2>
+        <p>
+          For high-frequency strategies, microseconds matter. For the kind of strategies we've been building — 15-minute bars, a handful of trades per day — they don't.
+        </p>
+        <p>
+          A typical retail automation pipeline:
+        </p>
+        <pre><code>AFL signal detection:     ~instant (within tick/bar refresh)
+AFL → Middleware (HTTP):  ~10-20ms (localhost)
+Middleware processing:    ~5-10ms
+Middleware → Broker API:  ~300-500ms (network + broker processing)
+Total end-to-end:         ~500ms - 1 second</code></pre>
+        <p>
+          Under one second from signal to order placement. For a strategy that trades on 15-minute bars, this is more than fast enough. The signal was generated from a completed bar — a few hundred milliseconds of additional latency is noise.
+        </p>
+        <p>
+          Don't over-optimize for latency at the retail level. Focus on reliability instead. A system that's 200ms slower but never drops a signal beats one that's faster but crashes once a week.
+        </p>
+
+        <h2>Paper Trading: The Dress Rehearsal</h2>
+        <p>
+          Before any real money flows through your pipeline, run the entire system in paper trading mode. This means:
+        </p>
+        <ul>
+          <li>AFL generates real signals from live market data</li>
+          <li>Middleware receives and processes signals normally</li>
+          <li>Orders are logged but not actually sent to the broker (or sent in the broker's simulation mode)</li>
+          <li>The dashboard shows what would have happened</li>
+        </ul>
+        <p>
+          Paper trade for at least two weeks during live market hours. You're testing the full pipeline, not the strategy (that was already validated). Watch for:
+        </p>
+        <ul>
+          <li>Signals firing at the wrong time or on the wrong bar</li>
+          <li>Duplicate signals that would create double orders</li>
+          <li>Signals that fire in backtest but not in live (data feed differences)</li>
+          <li>Morning startup failures (authentication, data feed connection)</li>
+          <li>Mid-day recovery after brief disconnections</li>
+        </ul>
+        <p>
+          Every issue you catch in paper trading is an issue that won't cost you money in live trading.
+        </p>
+
+        <h2>The Morning Routine</h2>
+        <p>
+          A well-automated system reduces your daily involvement to a morning startup check:
+        </p>
+        <ol>
+          <li>Run the startup script — authenticates with broker, starts middleware, opens dashboard</li>
+          <li>Verify the dashboard shows "connected" and positions match expected state</li>
+          <li>Confirm the data feed is streaming live prices</li>
+          <li>Walk away</li>
+        </ol>
+        <p>
+          Ideally, steps 1-3 are a single script that takes under a minute. The goal is to make the daily process so simple and reliable that you never skip it, and so automated that human error can't corrupt it.
+        </p>
+        <p>
+          The ultimate step — putting the system on a cloud server with automated startup — eliminates even this morning routine. But that's a topic for another post.
+        </p>
+
+        <h2>Monitoring in Production</h2>
+        <p>
+          Once live, you need to know if something breaks without staring at a screen all day. Build monitoring for:
+        </p>
+        <ul>
+          <li><strong>Middleware health</strong> — is the server running? Is it processing signals?</li>
+          <li><strong>Broker connection</strong> — is the API token still valid? Are orders going through?</li>
+          <li><strong>Data feed</strong> — is AmiBroker receiving live prices? A stale data feed means no signals.</li>
+          <li><strong>Position state</strong> — does your internal state match the broker? Check at least twice daily.</li>
+        </ul>
+        <p>
+          A simple web dashboard that shows current status, today's signals, and open positions goes a long way. Check it at market open, once mid-day, and at close. That's the total time commitment for a well-built system.
+        </p>
+
+        <h2>Summary</h2>
+        <ol>
+          <li><strong>The pipeline has four stages</strong> — signal generation, transmission, order logic, and placement. Each can fail independently.</li>
+          <li><strong>Start with webhook-based semi-automation.</strong> Full autonomy is the goal, but build up to it. A monitored dashboard with manual override is the right starting point.</li>
+          <li><strong>Deduplication is critical.</strong> Without it, every AFL refresh fires the same signal again. Use StaticVars to track sent signals.</li>
+          <li><strong>Build middleware between AFL and the broker.</strong> It handles position tracking, instrument selection, sizing, and error recovery. Keep it simple — a small Python server does the job.</li>
+          <li><strong>Design for failure.</strong> Retry logic, persistent state, comprehensive logging, and health checks. The question isn't whether something will break — it's whether your system recovers when it does.</li>
+          <li><strong>Paper trade the full pipeline for two weeks minimum.</strong> You're testing the engineering, not the strategy. Every bug caught here is money saved later.</li>
+          <li><strong>Reliability beats speed.</strong> At retail scale, a 1-second pipeline that never drops a signal beats a 100ms pipeline that crashes weekly.</li>
+        </ol>
+
+        <h2>What's Next</h2>
+        <p>
+          With this post, the core series is complete: strategy design, backtesting, validation, risk management, and execution. Future posts will dive deeper into specific topics — options execution mechanics, cloud deployment, multi-strategy portfolio management, and lessons from live trading. Follow the <a href="../blog/index.html">blog</a> to stay updated.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <p class="footer__copy">&copy; 2026 Unhedged. All rights reserved.</p>
+      <ul class="footer__links">
+        <li><a href="mailto:hello@unhedged.in">hello@unhedged.in</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+  </footer>
+
+</body>
+</html>
